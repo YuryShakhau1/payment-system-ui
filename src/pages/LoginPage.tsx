@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Lock, Mail, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Lock, Mail, Eye, EyeOff, ShieldCheck, KeyRound } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from "../services/api_client";
 import { authService } from "../services/auth_service";
+import { keycloakService } from "../services/keycloak_service";
 
 export const LoginPage = () => {
     const navigate = useNavigate();
@@ -14,7 +15,19 @@ export const LoginPage = () => {
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
 
-    const handleLogin = async (e: any) => {
+    const [useServerSession, setUseServerSession] = useState(false);
+
+    const handleKeycloakLogin = () => {
+        setError(null);
+
+        sessionStorage.setItem('kc_auth_mode', useServerSession ? 'session' : 'token');
+
+        keycloakService.redirectToKeycloak(false).catch(() => {
+            setError('Failed to redirect to Keycloak. Please try again.');
+        });
+    };
+
+    const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
 
@@ -26,21 +39,21 @@ export const LoginPage = () => {
         try {
             setIsLoading(true);
 
-            const response = await apiClient.post('/auth/login', {
+            await apiClient.post('/auth/login', {
                 email: email,
                 password: password,
             });
 
-            const { accessToken } = response.data;
-            authService.setToken(accessToken);
-            const userRoles = authService.getRolesFromToken(accessToken);
+            const rolesResponse = await apiClient.get('/auth/users/roles/me');
+            const userRoles: string[] = rolesResponse.data?.roleNames || [];
+
             const redirectPath = authService.getRedirectPath(userRoles);
 
             if (redirectPath) {
                 navigate(redirectPath);
             } else {
                 setError('No credentials found.');
-                authService.removeToken();
+                await apiClient.post('/auth/logout').catch(() => {});
             }
         } catch (err: any) {
             if (err.response) {
@@ -130,7 +143,7 @@ export const LoginPage = () => {
                     <button
                         type="submit"
                         disabled={isLoading}
-                        className="btn btn-primary w-full py-2 font-weight-bold"
+                        className="btn btn-primary w-100 py-2 font-weight-bold"
                     >
                         {isLoading ? (
                             <span className="d-flex align-items-center justify-content-center gap-2">
@@ -142,6 +155,36 @@ export const LoginPage = () => {
                         )}
                     </button>
                 </form>
+
+                <div className="d-flex align-items-center my-3">
+                    <hr className="flex-grow-1 text-secondary" />
+                    <span className="px-2 small text-muted text-uppercase">or</span>
+                    <hr className="flex-grow-1 text-secondary" />
+                </div>
+
+                <div className="form-check mb-2">
+                    <input
+                        className="form-check-input"
+                        type="checkbox"
+                        id="serverSessionCheck"
+                        checked={useServerSession}
+                        onChange={(e) => setUseServerSession(e.target.checked)}
+                        disabled={isLoading}
+                    />
+                    <label className="form-check-label small text-muted" htmlFor="serverSessionCheck">
+                        Use server-side session (session_id only)
+                    </label>
+                </div>
+
+                <button
+                    type="button"
+                    onClick={handleKeycloakLogin}
+                    disabled={isLoading}
+                    className="btn btn-outline-dark w-100 py-2 d-flex align-items-center justify-content-center gap-2"
+                >
+                    <KeyRound size={18} />
+                    <span>Sign in with Keycloak</span>
+                </button>
             </div>
         </div>
     );

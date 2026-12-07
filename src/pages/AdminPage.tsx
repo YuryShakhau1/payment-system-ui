@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Users, ShoppingCart, Package, CreditCard } from 'lucide-react';
 import { Header } from '../components/Header';
 import { UsersTab } from './users/UsersTab';
-import { authService } from "../services/auth_service";
+import { apiClient } from "../services/api_client";
 import ProductsTab from "./products/ProductsTab";
 import OrdersTab from "./orders/OrdersTab";
 import PaymentsTab from "./payments/PaymentsTab";
@@ -13,16 +13,48 @@ type TabType = 'users' | 'orders' | 'products' | 'payments';
 export const AdminPage = () => {
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState<TabType>('users');
+    const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
     useEffect(() => {
-        const token = authService.getToken() || '';
-        const roles = authService.getRolesFromToken(token);
-        if (roles.length === 0) {
-            navigate('/login');
-        } else if (!roles.includes('ROLE_ADMIN')) {
-            navigate('/user');
-        }
+        let isMounted = true;
+
+        const verifyAdminAccess = async () => {
+            try {
+                const response = await apiClient.get('/auth/users/roles/me');
+                const roles: string[] = response.data?.roleNames || [];
+
+                if (!isMounted) return;
+
+                if (roles.length === 0) {
+                    navigate('/login');
+                } else if (!roles.includes('ROLE_ADMIN')) {
+                    navigate('/user');
+                } else {
+                    setIsCheckingAuth(false);
+                }
+            } catch (err) {
+                if (isMounted) {
+                    navigate('/login');
+                }
+            }
+        };
+
+        verifyAdminAccess();
+
+        return () => {
+            isMounted = false;
+        };
     }, [navigate]);
+
+    if (isCheckingAuth) {
+        return (
+            <div className="vh-100 w-100 d-flex align-items-center justify-content-center bg-light">
+                <div className="spinner-border text-primary" role="status">
+                    <span className="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        );
+    }
 
     const renderContent = () => {
         switch (activeTab) {

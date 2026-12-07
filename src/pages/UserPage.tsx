@@ -1,13 +1,13 @@
-import React, {useEffect, useState} from 'react';
-import {CreditCard, Package, ShoppingCart, Users} from 'lucide-react';
-import {Header} from '../components/Header';
-import {UserDetail} from "./users/detail/UserDetail";
+import React, { useEffect, useState } from 'react';
+import { CreditCard, Package, ShoppingCart, Users } from 'lucide-react';
+import { Header } from '../components/Header';
+import { UserDetail } from "./users/detail/UserDetail";
 import ProductsTab from "./products/ProductsTab";
 import OrdersTab from "./orders/OrdersTab";
-import {authService} from "../services/auth_service";
-import {useNavigate} from "react-router-dom";
+import { apiClient } from "../services/api_client";
+import { useNavigate } from "react-router-dom";
 import PaymentsTab from "./payments/PaymentsTab";
-import {ErrorModal} from "../components/ErrorModal";
+import { ErrorModal } from "../components/ErrorModal";
 
 export type TabType = 'products' | 'orders' | 'payments' | 'me';
 
@@ -15,21 +15,52 @@ export const UserPage = () => {
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState<TabType>('products');
     const [error, setError] = useState<string | null>(null);
-
     const [editingOrderId, setEditingOrderId] = useState<string | null>(null);
+    const [isCheckingAuth, setIsCheckingAuth] = useState(true);
 
     useEffect(() => {
-        const token = authService.getToken() || '';
-        const roles = authService.getRolesFromToken(token);
-        if (roles.length === 0) {
-            navigate('/login');
-        }
+        let isMounted = true;
+
+        const verifyUserAccess = async () => {
+            try {
+                const response = await apiClient.get('/auth/users/roles/me');
+                const roles: string[] = response.data?.roleNames || [];
+
+                if (!isMounted) return;
+
+                if (roles.length === 0) {
+                    navigate('/login');
+                } else {
+                    setIsCheckingAuth(false);
+                }
+            } catch (err) {
+                if (isMounted) {
+                    navigate('/login');
+                }
+            }
+        };
+
+        verifyUserAccess();
+
+        return () => {
+            isMounted = false;
+        };
     }, [navigate]);
 
-    const updateCart = (orderId: string) => {
-        setEditingOrderId(orderId)
-        setActiveTab('products');
+    if (isCheckingAuth) {
+        return (
+            <div className="vh-100 w-100 d-flex align-items-center justify-content-center bg-light">
+                <div className="spinner-border text-primary" role="status">
+                    <span className="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        );
     }
+
+    const updateCart = (orderId: string) => {
+        setEditingOrderId(orderId);
+        setActiveTab('products');
+    };
 
     const renderContent = () => {
         switch (activeTab) {
