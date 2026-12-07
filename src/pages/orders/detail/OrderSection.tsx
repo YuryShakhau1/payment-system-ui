@@ -48,18 +48,22 @@ export const OrderSection = ({
     const updateOrder = async (order: Order) => {
         try {
             setIsSaving(true);
-            const url = isAdmin
-                ? `/orders/${order.id}?userId=${order.userId}`
-                : `orders/${order.id}/me`;
-            const updatedOrderRes = await apiClient.put(url, {
+            const safeOrderId = encodeURIComponent(order.id);
+            const payload = {
                 createItems: [],
-                updateItems: order.items
-            });
+                updateItems: order.items,
+            };
+
+            const updatedOrderRes = isAdmin
+                ? await apiClient.put(`/orders/${safeOrderId}`, payload, {
+                    params: { userId: order.userId },
+                })
+                : await apiClient.put(`/orders/${safeOrderId}/me`, payload);
 
             const updatedOrder: Order = updatedOrderRes.data;
-            onSaveOrder(updatedOrder)
+            onSaveOrder(updatedOrder);
             onBackClick(order);
-        } catch (err) {
+        } catch {
             alert('Error while saving order.');
         } finally {
             setIsSaving(false);

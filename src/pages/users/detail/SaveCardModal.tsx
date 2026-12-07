@@ -51,7 +51,7 @@ export const SaveCardModal = ({
         if (!initialCard) {
             try {
                 void fetchUser();
-            } catch (err) {
+            } catch {
                 setCard(cardService.createNewCard());
             }
         } else {
@@ -95,13 +95,15 @@ export const SaveCardModal = ({
         try {
             const cardToSend = {
                 ...paymentCard,
-                expirationDate: convertCardDate(paymentCard.expirationDate)
+                expirationDate: convertCardDate(paymentCard.expirationDate),
             };
 
-            const url = isAdmin
-                ? `/users/payment-cards?userId=${userId}`
-                : `/users/payment-cards/me`;
-            const cardRes = await apiClient.post(url, cardToSend);
+            const cardRes = isAdmin
+                ? await apiClient.post('/users/payment-cards', cardToSend, {
+                    params: { userId },
+                })
+                : await apiClient.post('/users/payment-cards/me', cardToSend);
+
             updateCards(cardRes.data);
         } catch (err: any) {
             alert(err.response?.data?.message || 'Error saving card info. Please try again.');
@@ -117,10 +119,12 @@ export const SaveCardModal = ({
                     : paymentCard.expirationDate
             };
 
-            const url = isAdmin
-                ? `/users/payment-cards/${paymentCard.id}?userId=${userId}`
-                : `/users/payment-cards/${paymentCard.id}/me`;
-            const cardRes = await apiClient.put(url, cardToSend);
+            const cardId = encodeURIComponent(paymentCard.id);
+            const cardRes = isAdmin
+                ? await apiClient.put(`/users/payment-cards/${cardId}`, cardToSend, {
+                    params: { userId },
+                })
+                : await apiClient.put(`/users/payment-cards/${cardId}/me`, cardToSend);
 
             updateCards(cardRes.data);
         } catch (err) {

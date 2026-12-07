@@ -77,20 +77,17 @@ export const orderService = {
     },
 
     loadOrder: async (orderId: string, userId: string | null, isAdmin: boolean): Promise<Order> => {
-        const url = isAdmin
-            ? `/orders/${orderId}?userId=${userId}`
-            : `orders/${orderId}/me`;
-
-        const orderRes = await apiClient.get(url);
+        const orderRes = isAdmin
+            ? await apiClient.get(`/orders/${orderId}`, { params: { orderId } })
+            : await apiClient.get('orders/${orderId}/me');
         return orderRes.data;
     },
 
     changeOrderStatus: async (orderId: string, userId: string | null, isAdmin: boolean, status: string): Promise<Order> => {
-        const url = isAdmin
-            ? `/orders/${orderId}?userId=${userId}&status=${status}`
-            : `orders/${orderId}/me?status=${status}`;
+        const orderRes = isAdmin
+            ? await apiClient.patch(`/orders/${orderId}`,null, { params: { userId, status } })
+            : await apiClient.patch(`orders/${orderId}/me`, null, { params: { status } });
 
-        const orderRes = await apiClient.patch(url);
         return orderRes.data;
     },
 

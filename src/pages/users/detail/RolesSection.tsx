@@ -19,8 +19,10 @@ export const RolesSection = ({ userId }: RolesSectionProps) => {
 
     const fetchRolesData = async () => {
         const results = await Promise.allSettled([
-            apiClient.get<Roles>(userId ? `/auth/users/roles?userId=${userId}` : `/auth/users/roles/me`),
-            apiClient.get<Roles>(`/auth/roles`)
+            userId
+                ? apiClient.get<Roles>('/auth/users/roles', { params: { userId } })
+                : apiClient.get<Roles>('/auth/users/roles/me'),
+            apiClient.get<Roles>('/auth/roles')
         ]);
 
         const profileRes = results[0];
@@ -47,7 +49,9 @@ export const RolesSection = ({ userId }: RolesSectionProps) => {
 
     const saveRoles = async (updatedRoleNames: string[]) => {
         try {
-            await apiClient.patch(`/auth/users/roles?userId=${userId}`, {roleNames: updatedRoleNames});
+            await apiClient.patch('/auth/users/roles', { roleNames: updatedRoleNames }, {
+                params: { userId },
+            });
             setUserRoles(updatedRoleNames);
         } catch (err) {
             console.error("Failed to update user roles:", err);

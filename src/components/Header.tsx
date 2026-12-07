@@ -2,7 +2,6 @@ import React, {useEffect, useState} from 'react';
 import { Layers, LogOut } from "lucide-react";
 import { useNavigate } from 'react-router-dom';
 import { apiClient } from "../services/api_client";
-import {authService} from "../services/auth_service";
 
 interface AdminHeaderProps {
     panelName: string;
@@ -28,7 +27,6 @@ export const Header = ({ panelName }: AdminHeaderProps) => {
         } catch (err) {
             console.error('Logout error', err);
         } finally {
-            authService.removeToken();
             navigate('/login');
         }
     };
@@ -41,7 +39,6 @@ export const Header = ({ panelName }: AdminHeaderProps) => {
         } catch (err) {
             console.error('Logout error', err);
         } finally {
-            authService.removeToken();
             navigate('/login');
         }
     };

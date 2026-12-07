@@ -49,14 +49,29 @@ export const CartComponent = ({
 
             setIsSaving(true);
 
-            const orderRes = (isExternalCard)
+            if (!cart.orderId) {
+                throw new Error('Order ID is missing.');
+            }
+
+            const orderId = encodeURIComponent(cart.orderId);
+            const orderRes = isExternalCard
                 ? await apiClient.post(
-                    `/orders/${cart.orderId}/pay/external-card?cvv=${cvv}`, {
+                    `/orders/${orderId}/pay/external-card`,
+                    {
                         ...externalCard,
-                        expirationDate: dateService.formatDateForInput(externalCard.expirationDate)
-                    })
+                        expirationDate: dateService.formatDateForInput(externalCard.expirationDate),
+                    },
+                    {
+                        params: { cvv },
+                    }
+                )
                 : await apiClient.post(
-                    `/orders/${cart.orderId}/pay?cardId=${selectedCardId}&cvv=${cvv}`);
+                    `/orders/${orderId}/pay`,
+                    null,
+                    {
+                        params: { cardId: selectedCardId, cvv },
+                    }
+                );
 
             cartActions.updateOrder(orderRes.data);
         } catch (err: any) {
