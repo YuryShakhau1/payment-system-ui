@@ -35,12 +35,11 @@ export const CardsSection = ({
 
     const fetchCards = async () => {
         try {
-            const url = isAdmin
-                ? `/users/payment-cards?userId=${userId}`
-                : '/users/payment-cards/me';
-            const cardsRes = await apiClient.get(url);
+            const cardsRes = isAdmin
+                ? await apiClient.get('/users/payment-cards', { params: { userId } })
+                : await apiClient.get('/users/payment-cards/me');
             setCards(cardsRes.data);
-        } catch (err) {
+        } catch {
             setError('Failed loading fetch cards.');
         }
     };
@@ -58,11 +57,11 @@ export const CardsSection = ({
     }
 
     const updateCardActive = async (card: PaymentCard, active: boolean) => {
-        const cardId = card.id;
+        const cardId = encodeURIComponent(card.id);
         const url = userId
-            ? `/users/payment-cards/${cardId}?active=${active}`
-            : `/users/payment-cards/${cardId}/me?active=${active}`;
-        await apiClient.patch(url);
+            ? `/users/payment-cards/${cardId}`
+            : `/users/payment-cards/${cardId}/me`;
+        await apiClient.patch(url, null, { params: { active }});
 
         updateCards({
             ...card,
@@ -89,13 +88,17 @@ export const CardsSection = ({
 
     const handleDeleteCard = async (card: PaymentCard) => {
         try {
-            const deleteUrl = isAdmin
-                ? `/users/payment-cards/${card.id}?userId=${userId}`
-                : `/users/payment-cards/${card.id}/me`;
-            await apiClient.delete(deleteUrl);
+            const cardId = encodeURIComponent(card.id);
+            if (isAdmin) {
+                await apiClient.delete(`/users/payment-cards/${cardId}`, {
+                    params: { userId }
+                });
+            } else {
+                await apiClient.delete(`/users/payment-cards/${cardId}/me`);
+            }
 
             setCards(prevCards => prevCards.filter(c => c.id !== card.id));
-        } catch (err) {
+        } catch {
             setError('Failed to delete card.');
         }
     };

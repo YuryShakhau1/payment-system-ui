@@ -20,7 +20,9 @@ export const CreateUserComponent = ({ onClose, isSaving, modalError, onUserCreat
         try {
             setLocalSaving(true);
             setLocalError(null);
-            const response = await apiClient.post(`/users?role=${formData.role}`, formData);
+            const response = await apiClient.post('/users', formData, {
+                params: { role: formData.role}
+            });
             onUserCreated(response.data);
             if (response.data?.tempPassword) setGeneratedPassword(response.data.tempPassword);
             else onClose();
@@ -29,11 +31,15 @@ export const CreateUserComponent = ({ onClose, isSaving, modalError, onUserCreat
         } finally { setLocalSaving(false); }
     };
 
-    const handleCopyPassword = () => {
-        if (generatedPassword) {
-            navigator.clipboard.writeText(generatedPassword);
+    const handleCopyPassword = async () => {
+        if (!generatedPassword) return;
+
+        try {
+            await navigator.clipboard.writeText(generatedPassword);
             setIsCopied(true);
             setTimeout(() => setIsCopied(false), 2000);
+        } catch (err) {
+            console.error('Failed to copy password:', err);
         }
     };
 
